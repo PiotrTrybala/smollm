@@ -5,10 +5,11 @@ import json
 import os
 import re
 from bs4 import BeautifulSoup
+from tqdm import tqdm
 
 dump_dir = Path("./raw/dump").resolve()
 books_dir = dump_dir / "books"
-out_dir = Path("./dataset")
+out_dir = Path("./output")
 out_dir.mkdir(parents=True, exist_ok=True)
 
 train_path = out_dir / "train.jsonl"
@@ -19,6 +20,7 @@ BOOK_ID_FILE = re.compile(r"\A[0-9]+\.json\z")
 HTML_FORMATS = {"text/html", "html", "application/xhtml+xml"}
 MIN_CHARS = 500
 VAL_FRACTION = 0.05
+
 
 def pick_html_format(formats: list[dict]) -> dict | None:
     for fmt in formats:
@@ -40,7 +42,9 @@ def clean_html_to_text(html: str) -> str:
 
     # Keep block boundaries as double newlines, collapse inline whitespace
     blocks: list[str] = []
-    for el in root.find_all(["p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote", "pre"]):
+    for el in root.find_all(
+        ["p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote", "pre"]
+    ):
         # Skip nested blocks already captured by an outer container if needed
         if el.name == "p" and el.find_parent(["blockquote"]):
             continue
@@ -82,16 +86,31 @@ def process_book(sub_str: str) -> dict:
     rel_path = fmt["path"]
     source = (dump_dir / rel_path).resolve()
     if not source.is_file():
-        return {"status": "skip", "id": book_id, "title": title, "reason": f"missing_file:{rel_path}"}
+        return {
+            "status": "skip",
+            "id": book_id,
+            "title": title,
+            "reason": f"missing_file:{rel_path}",
+        }
 
     try:
         html = source.read_text(encoding="utf-8", errors="replace")
         text = clean_html_to_text(html)
     except Exception as exc:
-        return {"status": "skip", "id": book_id, "title": title, "reason": f"parse_error:{exc}"}
+        return {
+            "status": "skip",
+            "id": book_id,
+            "title": title,
+            "reason": f"parse_error:{exc}",
+        }
 
     if len(text) < MIN_CHARS:
-        return {"status": "skip", "id": book_id, "title": title, "reason": f"too_short:{len(text)}"}
+        return {
+            "status": "skip",
+            "id": book_id,
+            "title": title,
+            "reason": f"too_short:{len(text)}",
+        }
 
     split_key = str(book.get("author") or book_id)
     split = "val" if is_val_split(split_key) else "train"
@@ -114,7 +133,7 @@ def main() -> None:
         for p in sorted(books_dir.iterdir())
         if p.is_file() and BOOK_ID_FILE.match(p.name)
     ]
-    print(f"Found {len(book_files)} book JSON files")
+    tqdm.write(f"Found {len(book_files)} book JSON files")
 
     counts = {"train": 0, "val": 0, "skip": 0}
     seen_hashes: set[str] = set()
@@ -127,36 +146,44 @@ def main() -> None:
         ProcessPoolExecutor(max_workers=workers) as pool,
     ):
         futures = [pool.submit(process_book, p) for p in book_files]
-        for fut in as_completed(futures):
-            res = fut.result()
-            if res["status"] != "ok":
-                counts["skip"] += 1
-                skip_f.write(json.dumps(res, ensure_ascii=False) + "\n")
-                continue
+        with tqdm(total=len(futures), desc="Processing books", unit="book") as pbar:
+            for fut in as_completed(futures):
+                res = fut.result()
+                if res["status"] != "ok":
+                    counts["skip"] += 1
+                    skip_f.write(json.dumps(res, ensure_ascii=False) + "\n")
+                else:
+                    record = res["record"]
+                    text_hash = hashlib.sha256(
+                        record["text"].encode("utf-8")
+                    ).hexdigest()
+                    if text_hash in seen_hashes:
+                        counts["skip"] += 1
+                        skip_f.write(
+                            json.dumps(
+                                {
+                                    "status": "skip",
+                                    "id": record["id"],
+                                    "reason": "duplicate_text",
+                                },
+                                ensure_ascii=False,
+                            )
+                            + "\n"
+                        )
+                    else:
+                        seen_hashes.add(text_hash)
+                        line = json.dumps(record, ensure_ascii=False) + "\n"
+                        if res["split"] == "val":
+                            val_f.write(line)
+                            counts["val"] += 1
+                        else:
+                            train_f.write(line)
+                            counts["train"] += 1
 
-            record = res["record"]
-            text_hash = hashlib.sha256(record["text"].encode("utf-8")).hexdigest()
-            if text_hash in seen_hashes:
-                counts["skip"] += 1
-                skip_f.write(
-                    json.dumps(
-                        {"status": "skip", "id": record["id"], "reason": "duplicate_text"},
-                        ensure_ascii=False,
-                    )
-                    + "\n"
-                )
-                continue
-            seen_hashes.add(text_hash)
+                pbar.set_postfix(counts)
+                pbar.update(1)
 
-            line = json.dumps(record, ensure_ascii=False) + "\n"
-            if res["split"] == "val":
-                val_f.write(line)
-                counts["val"] += 1
-            else:
-                train_f.write(line)
-                counts["train"] += 1
-
-    print(f"Done: {counts}")
+    tqdm.write(f"Done: {counts}")
 
 
 if __name__ == "__main__":
