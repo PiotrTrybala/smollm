@@ -1,3 +1,6 @@
 [submodule "database/tools/papers"]
 	path = database/tools/papers
 	url = https://github.com/openzim/papers
+[submodule "dataset/tools/papers"]
+	path = dataset/tools/papers
+	url = https://github.com/openzim/papers
