@@ -1,0 +1,3 @@
+[submodule "database/tools/papers"]
+	path = database/tools/papers
+	url = https://github.com/openzim/papers
