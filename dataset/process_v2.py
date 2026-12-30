@@ -7,7 +7,7 @@ import re
 from bs4 import BeautifulSoup
 from tqdm import tqdm
 
-dump_dir = Path("./raw/dump").resolve()
+dump_dir = Path("./dump").resolve()
 books_dir = dump_dir / "books"
 out_dir = Path("./output")
 out_dir.mkdir(parents=True, exist_ok=True)
