@@ -10,18 +10,35 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 from pathlib import Path
 
-def train(model, train_loader, val_loader, optimizer, device, num_epochs, eval_freq, eval_iter, start_context, tokenizer):
+def train(model, train_loader, val_loader, optimizer, device, num_epochs, use_quant, eval_freq, eval_iter, start_context, tokenizer):
     train_losses, val_losses, track_tokens_seen = [], [], []
     tokens_seen, global_step = 0, -1
+    
+    if use_quant:
+        use_amp = device.type == "cuda"
+        amp_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+        scaler = torch.amp.GradScaler("cuda", enabled=(amp_dtype == torch.float16))
+    
     for epoch in range(num_epochs):
         model.train()
         for input_batch, target_batch in train_loader:
-            optimizer.zero_grad()
-            loss = calc_loss_batch(
-                input_batch, target_batch, model, device
-            )
-            loss.backward()
-            optimizer.step()
+            optimizer.zero_grad(sets_to_none=True)
+            # support for bf16 or float16, depending on arch and model
+            if use_quant:
+                with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
+                    loss = calc_loss_batch(input_batch, target_batch, model, device)
+            else:
+                loss = calc_loss_batch(
+                    input_batch, target_batch, model, device
+                )
+                
+            if scaler.is_enabled():
+                scaler.scale(loss).backward()
+                scaler.step(optimizer)
+                scaler.update()
+            else:
+                loss.backward()
+                optimizer.step()
             tokens_seen += input_batch.numel()
             global_step += 1
             
@@ -76,6 +93,7 @@ if __name__ == "__main__":
         optimizer=optimizer,
         device=device,
         num_epochs=H_PARAMS["num_epochs"],
+        use_quant=H_PARAMS["use_quant"],
         eval_freq=5,
         eval_iter=5,
         start_context="Every effort moves you",
