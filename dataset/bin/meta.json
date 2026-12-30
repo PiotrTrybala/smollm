@@ -1,0 +1,20 @@
+{
+  "encoding": "gpt2",
+  "vocab_size": 50257,
+  "eot_token": 50256,
+  "dtype": "uint16",
+  "splits": {
+    "train": {
+      "input": "output/train.jsonl",
+      "output": "bin/train.bin",
+      "books": 10,
+      "tokens": 2615096
+    },
+    "val": {
+      "input": "output/val.jsonl",
+      "output": "bin/val.bin",
+      "books": 1,
+      "tokens": 103611
+    }
+  }
+}
