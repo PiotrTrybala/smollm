@@ -16,7 +16,7 @@ GPT_CONFIG = {
 }
 
 H_PARAMS = {
-    "batch_size": 4,
+    "batch_size": 1,
     "num_epochs": 1,
     "lr": 0.004,
     "weight_decay": 0.1,
