@@ -166,8 +166,8 @@ def save_loss_plot(train_losses, val_losses, tokens_seen, out_path: Path) -> Non
 
 @app.function(
     image=image,
-    gpu="A100",  # e.g., "T4", "L4", "A10G", "A100", "H100"
-    timeout=60 * 60 * 6, 
+    gpu="A10G",  # e.g., "T4", "L4", "A10G", "A100", "H100"
+    timeout=60 * 60 * 8, 
     volumes={
         str(DATA_MOUNT): dataset_vol,
         str(CKPT_MOUNT): ckpt_vol,
