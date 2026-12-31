@@ -2,7 +2,7 @@ import tiktoken
 from pathlib import Path
 from torch.utils.data import DataLoader
 from config import GPT_CONFIG, H_PARAMS
-from dataset.dataset import GPT2Dataset
+from dataset import GPT2Dataset
 from utils import token_ids_to_text
 
 def create_dataloaders(
