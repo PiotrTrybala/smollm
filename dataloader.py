@@ -12,7 +12,7 @@ def create_dataloaders(
     stride: int = GPT_CONFIG["context_length"],
     batch_size: int = H_PARAMS["batch_size"],
     num_workers: int = 4,
-    pin_memory: bool = True
+    pin_memory: bool = False
 ) -> tuple[DataLoader, DataLoader]:
     train_dataset = GPT2Dataset(train_data, max_length, stride)
     val_dataset = GPT2Dataset(val_data, max_length, stride)
