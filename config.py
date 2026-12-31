@@ -17,6 +17,10 @@ GPT_CONFIG = {
 
 H_PARAMS = {
     "batch_size": 4,
-    "num_epochs": 10,
-    "use_quant": False
+    "num_epochs": 1,
+    "lr": 0.004,
+    "weight_decay": 0.1,
+    "use_quant": False,
+    "eval_freq": 20,
+    "eval_iter": 10,
 }

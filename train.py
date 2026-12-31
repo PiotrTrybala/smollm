@@ -133,7 +133,7 @@ if __name__ == "__main__":
 
     tokenizer = tiktoken.get_encoding("gpt2")
 
-    optimizer = torch.optim.AdamW(model.parameters(), lr=0.0004, weight_decay=0.1)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=H_PARAMS["lr"], weight_decay=H_PARAMS["weight_decay"])
 
     train_losses, val_losses, tokens_seen = train(
         model,
@@ -143,8 +143,8 @@ if __name__ == "__main__":
         device=device,
         num_epochs=H_PARAMS["num_epochs"],
         use_quant=H_PARAMS["use_quant"],
-        eval_freq=5,
-        eval_iter=5,
+        eval_freq=H_PARAMS["eval_freq"],
+        eval_iter=H_PARAMS["eval_iter"],
         start_context="Every effort moves you",
         tokenizer=tokenizer,
     )
