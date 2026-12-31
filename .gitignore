@@ -1,8 +1,8 @@
 /dataset/raw
 /dataset/__pycache__
-/dataset/output/**
-/dataset/bin/**
-/dataset/dump/**
+/dataset/output
+/dataset/bin
+/dataset/dump
 
 .venv
 
