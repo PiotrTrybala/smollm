@@ -20,7 +20,7 @@ BOOK_ID_FILE = re.compile(r"\A[0-9]+\.json\z")
 HTML_FORMATS = {"text/html", "html", "application/xhtml+xml"}
 MIN_CHARS = 500
 VAL_FRACTION = 0.05
-BOOKS_LIMIT = 250
+BOOKS_LIMIT = 500
 
 
 def pick_html_format(formats: list[dict]) -> dict | None:
