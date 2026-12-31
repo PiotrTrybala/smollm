@@ -21,6 +21,6 @@ H_PARAMS = {
     "lr": 0.004,
     "weight_decay": 0.1,
     "use_quant": False,
-    "eval_freq": 20,
-    "eval_iter": 10,
+    "eval_freq": 50,
+    "eval_iter": 5,
 }
