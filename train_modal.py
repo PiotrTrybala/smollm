@@ -29,7 +29,6 @@ CKPT_MOUNT = Path("/checkpoints")
 
 app = modal.App(APP_NAME)
 
-
 def save_checkpoint_bundle(
     model,
     optimizer,
@@ -290,7 +289,6 @@ def train(
             progress.set_postfix(postfix)
 
         progress.close()
-        generate_and_print(model, tokenizer, device, start_context)
 
         epoch_path = save_checkpoint_bundle(
             model=model,
@@ -450,8 +448,8 @@ def run_training(
 
 @app.local_entrypoint()
 def main(
-    run_tag: str = "final",
-    save_freq: int = 500,
+    run_tag: str = "v1",
+    save_freq: int = 1000,
     keep_last: int = 3,
     resume: bool = True,
     dry_run: bool = False,
