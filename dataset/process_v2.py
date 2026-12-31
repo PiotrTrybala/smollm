@@ -20,6 +20,7 @@ BOOK_ID_FILE = re.compile(r"\A[0-9]+\.json\z")
 HTML_FORMATS = {"text/html", "html", "application/xhtml+xml"}
 MIN_CHARS = 500
 VAL_FRACTION = 0.05
+BOOKS_LIMIT = 250
 
 
 def pick_html_format(formats: list[dict]) -> dict | None:
@@ -133,6 +134,8 @@ def main() -> None:
         for p in sorted(books_dir.iterdir())
         if p.is_file() and BOOK_ID_FILE.match(p.name)
     ]
+    book_files = book_files[:BOOKS_LIMIT]
+    
     tqdm.write(f"Found {len(book_files)} book JSON files")
 
     counts = {"train": 0, "val": 0, "skip": 0}
