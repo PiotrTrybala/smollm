@@ -16,6 +16,7 @@ image = (
         "dataloader",
         "model",
         "utils",
+        "dataset"
     )
 )
 
