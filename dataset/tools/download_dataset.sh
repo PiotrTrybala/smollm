@@ -10,7 +10,7 @@ modal app logs ap-p8BYB8sWcbVcJpwXVS69e3
 
 python -c '
 import modal
-fn = modal.Function.from_name("gpt-pretrain", "run_training")
-call = fn.spawn(run_tag="run1", save_freq=500, keep_last=3, resume=True, dry_run=False)
+fn = modal.Function.from_name("gpt2-small-pretraining", "run_training")
+call = fn.spawn(run_tag="v2", save_freq=5000, keep_last=1, resume=True, dry_run=False)
 print("Spawned call_id:", call.object_id)
 '

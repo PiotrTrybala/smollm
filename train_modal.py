@@ -2,14 +2,13 @@ import json
 from pathlib import Path
 import modal
 
-APP_NAME = "gpt-pretrain"
+APP_NAME = "gpt2-small-pretraining"
 
 image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install(
         "torch",
         "tiktoken",
-        "tqdm",
         "matplotlib",
     )
     .add_local_python_source(
@@ -28,6 +27,7 @@ DATA_MOUNT = Path("/data")
 CKPT_MOUNT = Path("/checkpoints")
 
 app = modal.App(APP_NAME)
+
 
 def save_checkpoint_bundle(
     model,
@@ -132,7 +132,6 @@ def load_latest_checkpoint(ckpt_dir: Path, model, optimizer, scaler=None, device
     return payload
 
 
-
 def _prune_step_checkpoints(ckpt_dir: Path, keep_last: int, protected_path: Path | None = None) -> None:
     if keep_last <= 0 or not ckpt_dir.exists():
         return
@@ -164,9 +163,9 @@ def train(
     keep_last: int = 3,
     resume: bool = True,
     grad_clip: float = 1.0,
+    log_freq: int = 100,
 ):
     import torch
-    from tqdm import tqdm
     from utils import calc_loss_batch, evaluate_model, generate_and_print
 
     train_losses, val_losses, track_tokens_seen = [], [], []
@@ -206,16 +205,10 @@ def train(
         running_loss = 0.0
         step_count = 0
 
-        progress = tqdm(
-            train_loader,
-            desc=f"Epoch {epoch + 1}/{num_epochs}",
-            total=total_batches,
-            unit="batch",
-            dynamic_ncols=True,
-            disable=False,
-        )
+        total_label = f"/{total_batches}" if total_batches is not None else ""
+        print(f"Starting Epoch {epoch + 1}/{num_epochs}", flush=True)
 
-        for input_batch, target_batch in progress:
+        for batch_idx, (input_batch, target_batch) in enumerate(train_loader, start=1):
             optimizer.zero_grad(set_to_none=True)
 
             if amp_enabled:
@@ -244,12 +237,14 @@ def train(
             tokens_seen += input_batch.numel()
             global_step += 1
 
-            postfix = {
-                "loss": f"{batch_loss:.3f}",
-                "avg": f"{running_loss / step_count:.3f}",
-                "step": global_step,
-                "tokens": f"{tokens_seen:,}",
-            }
+            avg_loss = running_loss / step_count
+            if log_freq > 0 and (batch_idx % log_freq == 0 or (total_batches is not None and batch_idx == total_batches)):
+                print(
+                    f"Epoch {epoch + 1}/{num_epochs} | Batch {batch_idx}{total_label} | "
+                    f"Step {global_step:06d} | Loss {batch_loss:.3f} | Avg {avg_loss:.3f} | "
+                    f"Tokens {tokens_seen:,}",
+                    flush=True,
+                )
 
             if eval_freq > 0 and global_step % eval_freq == 0:
                 train_loss, val_loss = evaluate_model(
@@ -259,7 +254,6 @@ def train(
                 val_losses.append(val_loss)
                 track_tokens_seen.append(tokens_seen)
 
-                postfix["val"] = f"{val_loss:.3f}"
                 print(
                     f"Epoch {epoch + 1} (Step {global_step:06d}): "
                     f"Train loss {train_loss:.3f} | Val loss {val_loss:.3f}",
@@ -285,10 +279,6 @@ def train(
                 if ckpt_vol is not None:
                     ckpt_vol.commit()
                 print(f"Checkpoint saved & committed: {ckpt_path}", flush=True)
-
-            progress.set_postfix(postfix)
-
-        progress.close()
 
         epoch_path = save_checkpoint_bundle(
             model=model,
@@ -355,8 +345,8 @@ def save_loss_plot(train_losses, val_losses, tokens_seen, out_path: Path) -> Non
 )
 def run_training(
     run_tag: str = "final",
-    save_freq: int = 500,
-    keep_last: int = 3,
+    save_freq: int = 5000,
+    keep_last: int = 1,
     resume: bool = True,
     dry_run: bool = False,
 ) -> dict:
@@ -449,8 +439,8 @@ def run_training(
 @app.local_entrypoint()
 def main(
     run_tag: str = "v1",
-    save_freq: int = 1000,
-    keep_last: int = 3,
+    save_freq: int = 5000,
+    keep_last: int = 1,
     resume: bool = True,
     dry_run: bool = False,
 ) -> None:
