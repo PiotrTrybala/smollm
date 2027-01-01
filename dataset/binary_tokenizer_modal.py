@@ -10,8 +10,8 @@ ENCODING_NAME = "gpt2"
 DTYPE_NAME = "uint16"
 CHUNK_LINES = 64
 
-RAW_MOUNT = Path("/raw")
-OUT_MOUNT = Path("/data")
+RAW_MOUNT = Path("/data")
+OUT_MOUNT = Path("/dataset")
 
 image = (
     modal.Image.debian_slim(python_version="3.11")
@@ -22,8 +22,8 @@ image = (
     )
 )
 
-raw_vol = modal.Volume.from_name("gpt-jsonl-vol", create_if_missing=True)
-dataset_vol = modal.Volume.from_name("gpt-dataset-vol", create_if_missing=True)
+data_volume = modal.Volume.from_name("gpt-data-volume", create_if_missing=True)
+dataset_volume = modal.Volume.from_name("gpt-dataset-volume", create_if_missing=True)
 
 app = modal.App(APP_NAME)
 
@@ -134,8 +134,8 @@ def process_dataset_to_binary(
     memory=16384,  # 16 GB RAM for worker batches + large books
     timeout=60 * 60 * 4,
     volumes={
-        str(RAW_MOUNT): raw_vol,
-        str(OUT_MOUNT): dataset_vol,
+        str(RAW_MOUNT): data_volume,
+        str(OUT_MOUNT): dataset_volume,
     },
 )
 def tokenize_splits(
@@ -149,8 +149,8 @@ def tokenize_splits(
     import numpy as np
     import tiktoken
 
-    raw_vol.reload()
-    dataset_vol.reload()
+    data_volume.reload()
+    dataset_volume.reload()
 
     bin_dir = OUT_MOUNT / out_subdir
     bin_dir.mkdir(parents=True, exist_ok=True)
@@ -193,7 +193,7 @@ def tokenize_splits(
         )
 
     meta_output_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
-    dataset_vol.commit()
+    dataset_volume.commit()
     print(f"Wrote metadata and committed volume: {meta_output_path}", flush=True)
     return meta
 
