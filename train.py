@@ -21,8 +21,8 @@ image = (
 APP_NAME = "gpt2-medium-pretraining"
 app = modal.App(APP_NAME)
 
-dataset_vol = modal.Volume.from_name("gpt-dataset-vol", create_if_missing=True)
-ckpt_vol = modal.Volume.from_name("gpt-checkpoints-vol", create_if_missing=True)
+dataset_vol = modal.Volume.from_name("gpt-dataset-volume", create_if_missing=True)
+ckpt_vol = modal.Volume.from_name("gpt-models-volume", create_if_missing=True)
 
 DATA_MOUNT = Path("/data")
 CKPT_MOUNT = Path("/checkpoints")
@@ -128,9 +128,11 @@ def train(
     device,
     num_epochs,
     use_amp,
+    ckpt_dir,
     grad_clip: int = 1,
     log_freq: int = 100,
-    eval_freq: int = 100
+    eval_freq: int = 100,
+    eval_iter: int = 1
 ):
     import torch
     from utils import calc_loss_batch, evaluate_model, generate_and_print
@@ -278,7 +280,8 @@ def training(
         device=device,
         num_epochs=H_PARAMS["num_epochs"],
         use_amp=use_amp,
-        save_freq=save_freq
+        save_freq=save_freq,
+        ckpt_dir=ckpt_dir
     )
 
     model_path, opt_path = save_checkpoints(model, optimizer, ckpt_dir, tag=run_tag)

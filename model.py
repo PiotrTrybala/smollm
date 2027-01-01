@@ -159,24 +159,7 @@ if __name__ == "__main__":
         total_params - sum(p.numel()
         for p in model.out_head.parameters())
     )
-    print(f"Number of trainable parameters in gpt2-medium: {total_params_gpt2:,}"
-    )
-    
-    start_context = "Every effort moves you"
-    
-    print("Testing model...");
-    
-    tokenizer = tiktoken.get_encoding("gpt2")
-    
-    encoded = text_to_token_ids(start_context, tokenizer)
-    print(f"Start context: {start_context}")
-    
-    token_ids = generate_text_simple(
-        model=model,
-        idx=encoded,
-        max_new_tokens=10,
-        context_size=GPT_CONFIG["context_length"]
-    )
-    
-    print(f"Result: \n{token_ids_to_text(token_ids, tokenizer)}")
+    print(f"Number of trainable parameters in gpt2-medium: {total_params_gpt2:,}")
+
+    print(model)
     
