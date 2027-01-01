@@ -69,7 +69,7 @@ def calc_loss_batch(input_batch, target_batch, model, device):
     )
     return loss
 
-def calc_loss_loader(data_loader, model, device, num_batches=None):
+def calc_loss_loader(data_loader, model, device, num_batches=None, log=False):
     total_loss = 0.
     if len(data_loader) == 0:
         return float("nan")
@@ -84,7 +84,8 @@ def calc_loss_loader(data_loader, model, device, num_batches=None):
                 input_batch, target_batch, model, device
             )
             total_loss += loss.item()
-            print(f"Batch #{i} loss: {loss.item()}, total_loss = {total_loss}")
+            if log:
+                print(f"Batch #{i} loss: {loss.item()}, total_loss = {total_loss}")
         else:
             break
 
